@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="utf-8"/>
+    <title>Dashboard Gestos Bluetooth</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script src="https://cdn.jsdelivr.net/npm/echarts@5/dist/echarts.min.js"></script>
+    <style>
+        body { background: #0b0f1a; color: #e2e8f0; font-family: sans-serif; }
+        .card { background: rgba(30, 41, 59, 0.7); border: 1px solid #334155; border-radius: 1rem; padding: 20px; }
+    </style>
+</head>
+<body class="p-8">
+    <div class="max-width-4xl mx-auto">
+        <header class="flex justify-between items-center mb-8">
+            <h1 class="text-3xl font-bold text-blue-400">Control Industrial v2</h1>
+            <div id="btStatus" class="px-4 py-2 rounded-full bg-red-900 text-red-200">Desconectado</div>
+        </header>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div class="card">
+                <h2 class="text-xl mb-4 font-semibold">Estado de Gestos</h2>
+                <div id="chartMain" style="width: 100%; height: 300px;"></div>
+            </div>
+
+            <div class="card flex flex-col justify-center gap-4 text-center">
+                <h2 class="text-xl font-semibold">Actuadores</h2>
+                <div>
+                    <p class="mb-2">Motor DC (5V)</p>
+                    <button onclick="enviarBT('MOTOR_ON')" class="bg-green-600 px-6 py-2 rounded shadow-lg mr-2">ON</button>
+                    <button onclick="enviarBT('MOTOR_OFF')" class="bg-red-600 px-6 py-2 rounded shadow-lg">OFF</button>
+                </div>
+                <hr class="border-slate-700">
+                <div>
+                    <p class="mb-2">Lubricación</p>
+                    <button onclick="enviarBT('LUB_ON')" class="bg-blue-600 px-6 py-2 rounded shadow-lg mr-2">Activar</button>
+                </div>
+            </div>
+        </div>
+
+        <footer class="mt-12 flex justify-center gap-4">
+            <button id="btnConnect" class="bg-blue-500 hover:bg-blue-400 text-white font-bold py-3 px-8 rounded-full transition-all">
+                Vincular Bluetooth
+            </button>
+            <button id="btnDisconnect" class="bg-slate-700 hover:bg-slate-600 text-white font-bold py-3 px-8 rounded-full hidden">
+                Desvincular
+            </button>
+        </footer>
+    </div>
+
+    <script>
+        let dispositivoBT, caracteristicaBT;
+        const chart = echarts.init(document.getElementById('chartMain'));
+
+        // Configuración de Gráfica
+        const option = {
+            tooltip: { trigger: 'axis' },
+            legend: { data: ['Gesto 1', 'Gesto 2'], textStyle: {color: '#ccc'} },
+            xAxis: { type: 'category', data: [] },
+            yAxis: { type: 'value', max: 100 },
+            series: [
+                { name: 'Gesto 1', type: 'line', data: [], color: '#f87171' },
+                { name: 'Gesto 2', type: 'line', data: [], color: '#60a5fa' }
+            ]
+        };
+        chart.setOption(option);
+
+        // --- LÓGICA WEB BLUETOOTH ---
+        document.getElementById('btnConnect').addEventListener('click', async () => {
+            try {
+                dispositivoBT = await navigator.bluetooth.requestDevice({
+                    acceptAllDevices: true,
+                    optionalServices: ['00001101-0000-1000-8000-00805f9b34fb'] // UUID Serial estándar
+                });
+                
+                const server = await dispositivoBT.gatt.connect();
+                // Nota: La implementación real de Serial sobre BLE varía según el ESP32
+                // Aquí simulamos la conexión para la estructura
+                document.getElementById('btStatus').innerText = "Conectado";
+                document.getElementById('btStatus').classList.replace('bg-red-900', 'bg-green-900');
+                document.getElementById('btnConnect').classList.add('hidden');
+                document.getElementById('btnDisconnect').classList.remove('hidden');
+                
+                // Escuchar datos (simulado para este ejemplo)
+                leerDatos();
+            } catch (error) {
+                console.log(error);
+                Swal.fire("Error", "No se pudo conectar al Bluetooth", "error");
+            }
+        });
+
+        function enviarBT(comando) {
+            console.log("Enviando:", comando);
+            // Aquí iría caracteristicaBT.writeValue(new TextEncoder().encode(comando));
+        }
+
+        function leerDatos() {
+            // Esta función procesaría los strings "G1:85,G2:10" y "ALERTA:G1_FALLA"
+            // Cuando detecte ALERTA:G1_FALLA:
+            /*
+            Swal.fire({
+                title: 'FALLA DETECTADA (80%)',
+                text: '¿Desea reactivar el motor?',
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonText: 'SÍ',
+                cancelButtonText: 'NO'
+            }).then((result) => {
+                if (result.isConfirmed) enviarBT('MOTOR_ON');
+            });
+            */
+        }
+
+        document.getElementById('btnDisconnect').addEventListener('click', () => {
+            dispositivoBT.gatt.disconnect();
+            location.reload();
+        });
+    </script>
+</body>
+</html>
